@@ -1,61 +1,86 @@
-# Demo Devices Template
+# RAPT Pill
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Brings your **RAPT Pill** floating hydrometers (KegLand) into Gladys: gravity, original gravity, estimated ABV, apparent attenuation, temperature, battery, signal and age of the last reading, read from the official RAPT cloud API. Scene triggers tell you when the fermentation is over (stable gravity), when the fermenter is too cold or too hot, and when a Pill needs a new battery. A dashboard widget shows where each batch stands.
 
-## What you get
+> **Developed without the hardware: feedback welcome.** This integration was written from the official Swagger description of the RAPT API and the units used by the community clients, without a Pill nor a RAPT account. If something looks wrong, open an issue: https://github.com/guim31/gladys-rapt-pill/issues
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+This integration is not affiliated with KegLand. RAPT and RAPT Pill are trademarks of KegLand.
+
+## Requirements
+
+- Gladys Assistant **5.1.0** or newer, with Internet access: the values come from the RAPT cloud, not from the Pill.
+- One or more RAPT Pills registered in the RAPT app (https://app.rapt.io), sending over Wi-Fi or through a RAPT Bluetooth bridge (Fermentation Chamber, Temperature Controller, BrewZilla…).
+- An **API secret** of your RAPT account. KegLand provides the API without support, and may change it without notice.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+1. In the RAPT app, open **My Account → API Secrets** and create a secret. Copy it at once: it is shown only once.
+2. In Gladys, open **Integrations**, install **RAPT Pill** (Integrations → Install from GitHub, address `https://github.com/guim31/gladys-rapt-pill`, or from the store), then fill in its configuration:
+   - **RAPT account e-mail** and **API secret** (the secret, not your password);
+   - **Gravity unit**: SG (1.050), degrees Plato or degrees Brix. Choose it before adding the Pills: another unit later creates new gravity features, named with the unit, and Gladys proposes "Update";
+   - **Temperature unit**: °C or °F, for the temperature feature, the widget and the range below;
+   - **Refresh interval**: 5 to 60 minutes (15 by default, the default sending interval of a Pill);
+   - **Lowest / highest fermentation temperature**: the range of the "Temperature out of range" trigger, in the unit above;
+   - **Low battery threshold**: 10, 20 or 30 %;
+   - **Language of the feature names**: French by default.
+3. Press **Test the connection**: the message lists the Pills found and the API requests of the hour.
+4. Open the **Discovery** tab of the integration and add the Pills to Gladys.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## Devices and features
 
-## Actions
+One Gladys device per Pill of the account, named as in the RAPT app:
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+| Feature (English names) | Unit          | What it is                                                                                     |
+| ----------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
+| Gravity                 | SG, °P or °Bx | the last gravity sent by the Pill                                                              |
+| Original gravity        | SG, °P or °Bx | the one of the running RAPT profile session, else the highest gravity of the batch (see below) |
+| Estimated ABV           | %             | (OG − SG) × 131.25                                                                             |
+| Apparent attenuation    | %             | (OG − SG) / (OG − 1)                                                                           |
+| Temperature             | °C or °F      | the temperature of the liquid                                                                  |
+| Battery                 | %             |                                                                                                |
+| Signal (dBm)            | dBm           | Wi-Fi or Bluetooth signal of the Pill                                                          |
+| Age of the last reading | minutes       | a Pill that stops sending (flat battery, out of range) shows a growing age                     |
 
-## Scenes
+Without a profile session in the RAPT app, the integration learns the original gravity itself: the highest gravity of the batch, a new batch starting when the gravity rises by 0.010 or more (the Pill moved to a new wort). The first time it sees a Pill, it reads its last four days of telemetry.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+A Pill silent for more than six hours shows as unreachable, and its values are no longer published.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## Widget
 
-## Dashboard
+The **Fermentation** widget shows, for one Pill, the gravity, the estimated ABV, the apparent attenuation and the temperature, the gravity curve of the week (once the Pill is added to Gladys), and the details: original gravity, "Stable for 30 h" once the gravity holds still, battery, signal, last reading. Without a Pill chosen, it shows one line per Pill. The curve and the details can be hidden in the widget settings.
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+## Triggers and actions
+
+Three scene triggers, each fired once per event:
+
+- **Gravity stable (end of fermentation)**: the gravity of a fermenting batch has held still (within ±0.001) for 12, 24, 48 or 72 hours. Choose the duration in the trigger; the gravity, ABV and attenuation are scene variables. A Pill resting in water never fires it: the gravity must have dropped by 0.005 at least.
+- **Temperature out of range**: the temperature left the range of the configuration, too cold or too hot (filter on the direction). It fires again only after coming back 0.5° inside the range.
+- **Battery low**: the battery fell to the threshold of the configuration; it fires again after a battery rose 10 points above it.
+
+One scene action, **Read the fermentation**: it gives the last gravity, original gravity, ABV, attenuation, temperature, battery and hours of stable gravity of a Pill to the next actions of the scene (to build a message, for example). It fails when the Pill has no recent reading.
+
+## Scene examples
+
+- "Gravity stable (end of fermentation)" for 48 hours → send a message "Pale ale: {{gravity}}, {{abv}} %, ready to bottle".
+- "Temperature out of range", too hot → turn on the fan of the fermentation room, and send a message.
+- Every morning at 8:00 → **Read the fermentation** → send a message with the gravity and the hours of stable gravity.
+
+## Refresh and API quota
+
+The integration reads the RAPT cloud on its own timer: one request per reading for every Pill of the account, plus a token every 55 minutes (the RAPT wiki asks to reuse tokens until they expire) and, once per new Pill, its last four days of telemetry. At 15 minutes that is about five requests an hour. KegLand publishes no quota but tracks API requests and can revoke abusive accesses: the integration never sends more than 60 requests an hour, and waits as long as asked after an HTTP 429. Reading faster than the Pill sends brings nothing.
+
+The Pill can also send its readings locally over MQTT or by webhook (settings of the Pill in the RAPT app). This integration does not use them; Gladys' MQTT integration can receive them.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- "e-mail or API secret refused": check the e-mail of the account, and create a new secret (an API secret cannot be displayed again).
+- "too many requests to the RAPT cloud": the readings resume by themselves; lengthen the interval if another tool reads the same account.
+- No Pill: check that the Pill is registered in the RAPT app with the same account.
+- To see the details, set `LOG_LEVEL=debug` in the integration settings: the logs never show the secret nor the token.
+
+## Limits
+
+- Values come from the cloud: no reading without Internet, and only as often as the Pill sends.
+- The units of the API are not documented: the integration reads the gravity in points (1012.4 for 1.0124), as the community clients do, and accepts SG or Plato; the temperature in °C.
+- ABV and attenuation are estimates; the original gravity learnt from the readings misses what happened before the Pill was in the wort.
+- The other RAPT devices (BrewZilla, Fermentation Chamber, Temperature Controller…) are not handled.

@@ -1,147 +1,661 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "RAPT Pill",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Gravity, alcohol and temperature of your RAPT Pill hydrometers, with end-of-fermentation alerts.",
+    "fr": "Densité, alcool et température de vos densimètres RAPT Pill, avec alerte de fin de fermentation.",
+    "de": "Dichte, Alkohol und Temperatur deiner RAPT-Pill-Spindeln, mit Alarm zum Gärende.",
+    "es": "Densidad, alcohol y temperatura de sus densímetros RAPT Pill, con aviso de fin de fermentación."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-rapt-pill:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-rapt-pill/main/cover.png",
+  "categories": ["leisure"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your RAPT account",
+        "fr": "Votre compte RAPT",
+        "de": "Dein RAPT-Konto",
+        "es": "Su cuenta RAPT"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The Pill sends its readings to the RAPT cloud; the integration reads them with the official API. In the RAPT app, open My Account → API Secrets and create a secret: it is shown only once.",
+        "fr": "La Pill envoie ses relevés au cloud RAPT ; l'intégration les lit avec l'API officielle. Dans l'application RAPT, ouvrez Mon compte → API Secrets et créez un secret : il ne s'affiche qu'une fois.",
+        "de": "Die Pill sendet ihre Messungen an die RAPT-Cloud; die Integration liest sie über die offizielle API. Öffne in der RAPT-App Mein Konto → API Secrets und erstelle ein Secret: Es wird nur einmal angezeigt.",
+        "es": "La Pill envía sus lecturas a la nube RAPT; la integración las lee con la API oficial. En la aplicación RAPT, abra Mi cuenta → API Secrets y cree un secreto: solo se muestra una vez."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://app.rapt.io",
+          "label": {
+            "en": "RAPT app",
+            "fr": "Application RAPT",
+            "de": "RAPT-App",
+            "es": "Aplicación RAPT"
+          }
+        },
+        {
+          "url": "https://docs.rapt.io/equipment/external-device",
+          "label": {
+            "en": "API secrets (RAPT documentation)",
+            "fr": "Secrets d'API (documentation RAPT)",
+            "de": "API-Secrets (RAPT-Dokumentation)",
+            "es": "Secretos de API (documentación RAPT)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "RAPT account e-mail",
+        "fr": "E-mail du compte RAPT",
+        "de": "E-Mail des RAPT-Kontos",
+        "es": "Correo de la cuenta RAPT"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "The e-mail you sign in to the RAPT app with.",
+        "fr": "L'e-mail avec lequel vous vous connectez à l'application RAPT.",
+        "de": "Die E-Mail, mit der du dich in der RAPT-App anmeldest.",
+        "es": "El correo con el que inicia sesión en la aplicación RAPT."
+      },
+      "placeholder": {
+        "en": "brewer@example.com",
+        "fr": "brasseur@example.com",
+        "de": "brauer@example.com",
+        "es": "cervecero@example.com"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "api_secret",
+      "type": "secret",
+      "label": {
+        "en": "API secret",
+        "fr": "Secret d'API",
+        "de": "API-Secret",
+        "es": "Secreto de API"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Created in the RAPT app (My Account → API Secrets). Not your password.",
+        "fr": "Créé dans l'application RAPT (Mon compte → API Secrets). Pas votre mot de passe.",
+        "de": "Erstellt in der RAPT-App (Mein Konto → API Secrets). Nicht dein Passwort.",
+        "es": "Creado en la aplicación RAPT (Mi cuenta → API Secrets). No es su contraseña."
+      },
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "gravity_unit",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Gravity unit",
+        "fr": "Unité de densité",
+        "de": "Einheit der Dichte",
+        "es": "Unidad de densidad"
+      },
+      "description": {
+        "en": "Choose it before adding the Pills: another unit later creates new gravity features.",
+        "fr": "À choisir avant d'ajouter les Pills : changer d'unité crée ensuite de nouvelles fonctionnalités de densité.",
+        "de": "Wähle sie vor dem Hinzufügen der Pills: Eine andere Einheit erzeugt später neue Dichte-Funktionen.",
+        "es": "Elíjala antes de añadir las Pills: otra unidad crea después nuevas funciones de densidad."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "sg",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "sg",
+          "label": {
+            "en": "Specific gravity (1.050)",
+            "fr": "Densité spécifique (1,050)",
+            "de": "Spezifisches Gewicht (1,050)",
+            "es": "Gravedad específica (1,050)"
+          }
+        },
+        {
+          "value": "plato",
+          "label": {
+            "en": "Degrees Plato (°P)",
+            "fr": "Degrés Plato (°P)",
+            "de": "Grad Plato (°P)",
+            "es": "Grados Plato (°P)"
+          }
+        },
+        {
+          "value": "brix",
+          "label": {
+            "en": "Degrees Brix (°Bx)",
+            "fr": "Degrés Brix (°Bx)",
+            "de": "Grad Brix (°Bx)",
+            "es": "Grados Brix (°Bx)"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "temperature_unit",
+      "type": "select",
+      "label": {
+        "en": "Temperature unit",
+        "fr": "Unité de température",
+        "de": "Temperatureinheit",
+        "es": "Unidad de temperatura"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Unit of the temperature feature, the widget and the range below.",
+        "fr": "Unité de la fonctionnalité de température, du widget et de la plage ci-dessous.",
+        "de": "Einheit der Temperatur-Funktion, des Widgets und des Bereichs unten.",
+        "es": "Unidad de la función de temperatura, del widget y del rango de abajo."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "celsius",
+      "options": [
+        {
+          "value": "celsius",
+          "label": {
+            "en": "Celsius (°C)",
+            "fr": "Celsius (°C)",
+            "de": "Celsius (°C)",
+            "es": "Celsius (°C)"
+          }
+        },
+        {
+          "value": "fahrenheit",
+          "label": {
+            "en": "Fahrenheit (°F)",
+            "fr": "Fahrenheit (°F)",
+            "de": "Fahrenheit (°F)",
+            "es": "Fahrenheit (°F)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_minutes",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the RAPT cloud is read. A Pill sends every 15 minutes by default.",
+        "fr": "Fréquence de lecture du cloud RAPT. Une Pill envoie toutes les 15 minutes par défaut.",
+        "de": "Wie oft die RAPT-Cloud gelesen wird. Eine Pill sendet standardmäßig alle 15 Minuten.",
+        "es": "Con qué frecuencia se lee la nube RAPT. Una Pill envía cada 15 minutos por defecto."
+      },
+      "required": false,
+      "default": "15",
+      "options": [
+        {
+          "value": "5",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 minutes",
+            "fr": "10 minutes",
+            "de": "10 Minuten",
+            "es": "10 minutos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 minutes",
+            "fr": "15 minutes",
+            "de": "15 Minuten",
+            "es": "15 minutos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 minutes",
+            "fr": "60 minutes",
+            "de": "60 Minuten",
+            "es": "60 minutos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "temperature_low",
+      "type": "number",
+      "label": {
+        "en": "Lowest fermentation temperature",
+        "fr": "Température de fermentation minimale",
+        "de": "Niedrigste Gärtemperatur",
+        "es": "Temperatura de fermentación mínima"
+      },
+      "description": {
+        "en": "Under it, the \"Temperature out of range\" trigger fires (in the unit above).",
+        "fr": "En dessous, le déclencheur « Température hors plage » se déclenche (dans l'unité ci-dessus).",
+        "de": "Darunter löst der Auslöser „Temperatur außerhalb des Bereichs“ aus (in der Einheit oben).",
+        "es": "Por debajo, se activa el disparador «Temperatura fuera de rango» (en la unidad de arriba)."
+      },
+      "required": false,
+      "default": 15,
+      "min": -20,
+      "max": 220
+    },
+    {
+      "key": "temperature_high",
+      "type": "number",
+      "label": {
+        "en": "Highest fermentation temperature",
+        "fr": "Température de fermentation maximale",
+        "de": "Höchste Gärtemperatur",
+        "es": "Temperatura de fermentación máxima"
+      },
+      "description": {
+        "en": "Above it, the \"Temperature out of range\" trigger fires (in the unit above).",
+        "fr": "Au-dessus, le déclencheur « Température hors plage » se déclenche (dans l'unité ci-dessus).",
+        "de": "Darüber löst der Auslöser „Temperatur außerhalb des Bereichs“ aus (in der Einheit oben).",
+        "es": "Por encima, se activa el disparador «Temperatura fuera de rango» (en la unidad de arriba)."
+      },
+      "required": false,
+      "default": 25,
+      "min": -20,
+      "max": 220
+    },
+    {
+      "key": "battery_low",
+      "type": "select",
+      "label": {
+        "en": "Low battery threshold",
+        "fr": "Seuil de batterie faible",
+        "de": "Schwelle für schwache Batterie",
+        "es": "Umbral de batería baja"
+      },
+      "required": false,
+      "default": "20",
+      "options": [
+        {
+          "value": "10",
+          "label": {
+            "en": "10 %",
+            "fr": "10 %",
+            "de": "10 %",
+            "es": "10 %"
+          }
+        },
+        {
+          "value": "20",
+          "label": {
+            "en": "20 %",
+            "fr": "20 %",
+            "de": "20 %",
+            "es": "20 %"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 %",
+            "fr": "30 %",
+            "de": "30 %",
+            "es": "30 %"
+          }
+        }
+      ]
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de las funciones"
+      },
+      "description": {
+        "en": "Names given to the features when the Pill is added to Gladys.",
+        "fr": "Noms donnés aux fonctionnalités quand la Pill est ajoutée à Gladys.",
+        "de": "Namen der Funktionen, wenn die Pill zu Gladys hinzugefügt wird.",
+        "es": "Nombres de las funciones cuando la Pill se añade a Gladys."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "gravity_stable",
+      "label": {
+        "en": "Gravity stable (end of fermentation)",
+        "fr": "Densité stable (fin de fermentation)",
+        "de": "Dichte stabil (Gärende)",
+        "es": "Densidad estable (fin de fermentación)"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The gravity of a fermenting batch has held still (±0.001) for 12, 24, 48 or 72 hours.",
+        "fr": "La densité d'un brassin en fermentation ne bouge plus (±0,001) depuis 12, 24, 48 ou 72 heures.",
+        "de": "Die Dichte eines gärenden Suds bleibt seit 12, 24, 48 oder 72 Stunden gleich (±0,001).",
+        "es": "La densidad de un lote en fermentación no varía (±0,001) desde hace 12, 24, 48 o 72 horas."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Pill",
+            "fr": "Pill",
+            "de": "Pill",
+            "es": "Pill"
+          }
         },
         {
-          "key": "target",
+          "key": "hours",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Stable for",
+            "fr": "Stable depuis",
+            "de": "Stabil seit",
+            "es": "Estable desde hace"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "12",
+              "label": {
+                "en": "12 hours",
+                "fr": "12 heures",
+                "de": "12 Stunden",
+                "es": "12 horas"
+              }
+            },
+            {
+              "value": "24",
+              "label": {
+                "en": "24 hours",
+                "fr": "24 heures",
+                "de": "24 Stunden",
+                "es": "24 horas"
+              }
+            },
+            {
+              "value": "48",
+              "label": {
+                "en": "48 hours",
+                "fr": "48 heures",
+                "de": "48 Stunden",
+                "es": "48 horas"
+              }
+            },
+            {
+              "value": "72",
+              "label": {
+                "en": "72 hours",
+                "fr": "72 heures",
+                "de": "72 Stunden",
+                "es": "72 horas"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "hours",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Hours stable",
+            "fr": "Heures de stabilité",
+            "de": "Stunden stabil",
+            "es": "Horas estable"
+          }
+        },
+        {
+          "key": "gravity",
+          "type": "number",
+          "label": {
+            "en": "Gravity",
+            "fr": "Densité",
+            "de": "Dichte",
+            "es": "Densidad"
+          }
+        },
+        {
+          "key": "abv",
+          "type": "number",
+          "label": {
+            "en": "Estimated ABV (%)",
+            "fr": "Alcool estimé (%)",
+            "de": "Geschätzter Alkohol (%)",
+            "es": "Alcohol estimado (%)"
+          }
+        },
+        {
+          "key": "attenuation",
+          "type": "number",
+          "label": {
+            "en": "Apparent attenuation (%)",
+            "fr": "Atténuation apparente (%)",
+            "de": "Scheinbarer Vergärungsgrad (%)",
+            "es": "Atenuación aparente (%)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "temperature_out_of_range",
+      "label": {
+        "en": "Temperature out of range",
+        "fr": "Température hors plage",
+        "de": "Temperatur außerhalb des Bereichs",
+        "es": "Temperatura fuera de rango"
+      },
+      "description": {
+        "en": "The temperature of a Pill left the fermentation range of the configuration.",
+        "fr": "La température d'une Pill est sortie de la plage de fermentation de la configuration.",
+        "de": "Die Temperatur einer Pill hat den Gärbereich der Konfiguration verlassen.",
+        "es": "La temperatura de una Pill ha salido del rango de fermentación de la configuración."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Pill",
+            "fr": "Pill",
+            "de": "Pill",
+            "es": "Pill"
+          }
+        },
+        {
+          "key": "direction",
+          "type": "multi_select",
+          "label": {
+            "en": "Direction",
+            "fr": "Sens",
+            "de": "Richtung",
+            "es": "Sentido"
+          },
+          "options": [
+            {
+              "value": "too_low",
+              "label": {
+                "en": "Too cold",
+                "fr": "Trop froid",
+                "de": "Zu kalt",
+                "es": "Demasiado frío"
+              }
+            },
+            {
+              "value": "too_high",
+              "label": {
+                "en": "Too hot",
+                "fr": "Trop chaud",
+                "de": "Zu warm",
+                "es": "Demasiado caliente"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "direction",
+          "type": "string",
+          "label": {
+            "en": "Direction",
+            "fr": "Sens",
+            "de": "Richtung",
+            "es": "Sentido"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
+        },
+        {
+          "key": "limit",
+          "type": "number",
+          "label": {
+            "en": "Limit crossed",
+            "fr": "Limite franchie",
+            "de": "Überschrittene Grenze",
+            "es": "Límite superado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "battery_low",
+      "label": {
+        "en": "Battery low",
+        "fr": "Batterie faible",
+        "de": "Batterie schwach",
+        "es": "Batería baja"
+      },
+      "description": {
+        "en": "The battery of a Pill fell to the threshold of the configuration.",
+        "fr": "La batterie d'une Pill est descendue au seuil de la configuration.",
+        "de": "Die Batterie einer Pill ist auf die Schwelle der Konfiguration gefallen.",
+        "es": "La batería de una Pill ha bajado al umbral de la configuración."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Pill",
+            "fr": "Pill",
+            "de": "Pill",
+            "es": "Pill"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "battery",
+          "type": "number",
+          "label": {
+            "en": "Battery (%)",
+            "fr": "Batterie (%)",
+            "de": "Batterie (%)",
+            "es": "Batería (%)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "read_fermentation",
+      "label": {
+        "en": "Read the fermentation",
+        "fr": "Lire la fermentation",
+        "de": "Gärung auslesen",
+        "es": "Leer la fermentación"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Gives the last values of a Pill to the next actions of the scene.",
+        "fr": "Donne les dernières valeurs d'une Pill aux actions suivantes de la scène.",
+        "de": "Gibt die letzten Werte einer Pill an die nächsten Aktionen der Szene weiter.",
+        "es": "Pasa los últimos valores de una Pill a las siguientes acciones de la escena."
       },
       "timeout_seconds": 15,
       "fields": [
@@ -149,29 +663,148 @@
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Pill",
+            "fr": "Pill",
+            "de": "Pill",
+            "es": "Pill"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "gravity",
+          "type": "number",
+          "label": {
+            "en": "Gravity",
+            "fr": "Densité",
+            "de": "Dichte",
+            "es": "Densidad"
+          }
+        },
+        {
+          "key": "original_gravity",
+          "type": "number",
+          "label": {
+            "en": "Original gravity",
+            "fr": "Densité initiale",
+            "de": "Stammwürze",
+            "es": "Densidad inicial"
+          }
+        },
+        {
+          "key": "abv",
+          "type": "number",
+          "label": {
+            "en": "Estimated ABV (%)",
+            "fr": "Alcool estimé (%)",
+            "de": "Geschätzter Alkohol (%)",
+            "es": "Alcohol estimado (%)"
+          }
+        },
+        {
+          "key": "attenuation",
+          "type": "number",
+          "label": {
+            "en": "Apparent attenuation (%)",
+            "fr": "Atténuation apparente (%)",
+            "de": "Scheinbarer Vergärungsgrad (%)",
+            "es": "Atenuación aparente (%)"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
+        },
+        {
+          "key": "battery",
+          "type": "number",
+          "label": {
+            "en": "Battery (%)",
+            "fr": "Batterie (%)",
+            "de": "Batterie (%)",
+            "es": "Batería (%)"
+          }
+        },
+        {
+          "key": "stable_hours",
+          "type": "number",
+          "label": {
+            "en": "Hours of stable gravity",
+            "fr": "Heures de densité stable",
+            "de": "Stunden stabiler Dichte",
+            "es": "Horas de densidad estable"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "fermentation",
+      "label": {
+        "en": "Fermentation",
+        "fr": "Fermentation",
+        "de": "Gärung",
+        "es": "Fermentación"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Gravity, alcohol, temperature and plateau of a Pill, or a line per Pill.",
+        "fr": "Densité, alcool, température et plateau d'une Pill, ou une ligne par Pill.",
+        "de": "Dichte, Alkohol, Temperatur und Plateau einer Pill, oder eine Zeile pro Pill.",
+        "es": "Densidad, alcohol, temperatura y meseta de una Pill, o una línea por Pill."
+      },
+      "icon": "droplet",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Pill (empty: every Pill)",
+            "fr": "Pill (vide : toutes les Pills)",
+            "de": "Pill (leer: alle Pills)",
+            "es": "Pill (vacío: todas las Pills)"
+          }
+        },
+        {
+          "key": "hide",
+          "type": "multi_select",
+          "label": {
+            "en": "Hide",
+            "fr": "Masquer",
+            "de": "Ausblenden",
+            "es": "Ocultar"
+          },
+          "options": [
+            {
+              "value": "chart",
+              "label": {
+                "en": "Gravity curve",
+                "fr": "Courbe de densité",
+                "de": "Dichtekurve",
+                "es": "Curva de densidad"
+              }
+            },
+            {
+              "value": "details",
+              "label": {
+                "en": "Details",
+                "fr": "Détails",
+                "de": "Details",
+                "es": "Detalles"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

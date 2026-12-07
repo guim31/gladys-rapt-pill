@@ -32,15 +32,22 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        registerHandlers(gladys): every SDK handler, shared with the tests
+src/hub.js                        the hub: timer, reading cycle, Pill records, states, transports, scene events
+src/rapt/client.js                RAPT API client: token (password grant), GetHydrometers, GetTelemetry, budget, 429
+src/rapt/http.js                  the one network function (fetch, timeout, bounded body)
+src/rapt/model.js                 pure: API parsing, units, OG tracking, ABV, attenuation, plateau
+src/alerts.js                     pure: the scene triggers (stable gravity, temperature range, battery)
+src/devices.js                    Gladys device and features of a Pill, feature names (4 languages)
+src/scenes.js                     scene action `read_fermentation`
+src/widgets.js                    dashboard widget `fermentation`
+src/texts.js                      status, error and report texts (4 languages), ActionFailure
+src/store.js                      /data/rapt-state.json: token, histories, alert memory
+src/issues.js                     a repeated failure logged once
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, against the SDK's fake Gladys and a fake RAPT cloud
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +266,29 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## L'intégration RAPT Pill (API et pièges)
+
+- **API** : `POST https://id.rapt.io/connect/token` en `application/x-www-form-urlencoded`,
+  `client_id=rapt-user`, `grant_type=password`, `username` = e-mail du compte, `password` = secret
+  d'API (Mon compte → API Secrets, affiché une seule fois). Jeton de 60 minutes, à réutiliser
+  (consigne du wiki RAPT) : gardé dans `/data`, renouvelé 5 min avant l'expiration ou une fois sur 401. Puis `GET https://api.rapt.io/api/Hydrometers/GetHydrometers` (toutes les Pills, dernières
+  valeurs) et `GetTelemetry?hydrometerId&startDate&endDate` (historique). Swagger :
+  `https://api.rapt.io/swagger/v1/swagger.json`.
+- **Réponses réelles relevées le 07/12/2026** : mauvais secret → HTTP 400
+  `{"error":"invalid_grant","error_description":"Invalid credentials"}` ; sans jeton ou jeton
+  invalide → `401` corps vide, `WWW-Authenticate: Bearer` (`error="invalid_token"`).
+- **Unités non documentées** : densité en points (1012.4 = 1,0124), °C, %, dBm, d'après les clients
+  de la communauté (rapt-brewing-hacs, rapt2mqtt). `gravityToSg` accepte aussi SG et Plato. Une date
+  sans fuseau est en UTC (le fixture en contient une).
+- **Quota** : aucun publié ; KegLand « suit les requêtes » et peut bannir. Budget maison de 60
+  requêtes/heure, 429 → pause selon `Retry-After` (15 min sans).
+- **Pas de catégorie « densité » dans Gladys** : densité, densité initiale, alcool et atténuation en
+  `unknown/unknown` (seul couple générique du tableau de conformité). L'unité de densité est dans la
+  **clé** (`gravity_sg`, `gravity_plato`…) et le nom : changer d'unité crée de nouvelles
+  fonctionnalités plutôt que de mélanger les historiques.
+- **Densité initiale** : celle de la session de profil RAPT en cours, sinon apprise (maximum du
+  brassin, nouveau brassin si remontée ≥ 0,010). Plateau : ±0,001 (bande de 0,002), seulement après
+  une baisse de 0,005 (une Pill dans l'eau ne déclenche rien).
+- **Déclencheurs** : mémoire par Pill dans `/data` (pas de répétition au redémarrage), évalués
+  seulement pour les Pills ajoutées à Gladys.
