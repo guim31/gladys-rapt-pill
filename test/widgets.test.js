@@ -1,77 +1,79 @@
+// -----------------------------------------------------------------------------
+// The `fermentation` widget: valid for the core (validateWidgetContent), its
+// bound features exist on the device, its blocks can be hidden, and it shows
+// the name the user gave in Gladys.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { CONFIG, PALE_ALE, createAll, createWorld, deviceId } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function world(t, options) {
+  const w = await createWorld(options);
+  t.after(() => w.app.stop());
+  return w;
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(w, settings, language = 'en') {
+  const ack = await w.fake.widgetGet('fermentation', { settings, language });
+  assert.equal(ack.success, true, ack.error);
+  assert.deepEqual(validateWidgetContent(ack.data.content), []);
+  return ack.data.content;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
+test('one Pill: four tiles, the gravity curve and the details, in every language', async (t) => {
+  const w = await world(t);
+  await createAll(w);
+  for (const language of ['en', 'fr', 'de', 'es']) {
+    const c = await content(w, { device: deviceId(w.gladys, PALE_ALE) }, language);
+    assert.deepEqual(
+      c.components.map((x) => x.type),
+      ['text', 'value', 'value', 'value', 'value', 'chart', 'status'],
     );
-  } finally {
-    simulateLanSession(true);
+    // The curve is bound to a feature of the published device.
+    const features = w.fake.discoveredDevices[0].features.map((f) => f.external_id);
+    assert.ok(features.includes(c.components[5].device_features[0]));
   }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
-  );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+  const c = await content(w, { device: deviceId(w.gladys, PALE_ALE) }, 'fr');
+  assert.deepEqual(
+    c.components[6].items.map((i) => i.value),
+    ['1,049', 'Stable depuis 38 h', '87 %', '-67 dBm', 'il y a 5 min'],
   );
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('the curve and the details can be hidden', async (t) => {
+  const w = await world(t);
+  await createAll(w);
+  const c = await content(w, { device: deviceId(w.gladys, PALE_ALE), hide: ['chart', 'details'] });
+  assert.deepEqual(
+    c.components.map((x) => x.type),
+    ['text', 'value', 'value', 'value', 'value'],
+  );
+});
+
+test('every Pill: one row each, with the name given in Gladys', async (t) => {
+  const w = await world(t, { config: { ...CONFIG, gravity_unit: 'plato' } });
+  await createAll(w);
+  const device = w.gladys.devices.find((d) => d.external_id === deviceId(w.gladys, PALE_ALE));
+  await w.fake.deviceUpdated({ ...device, name: 'Fermenteur 1' });
+  const c = await content(w, {});
+  assert.deepEqual(c.components[0].items, [
+    { label: 'Fermenteur 1', icon: 'droplet', value: '3.2 °P · 4.8 % · 19.6 °C', color: 'success' },
+    { label: 'Cidre', icon: 'droplet', value: '8.0 °P · 3.2 % · 16.1 °C', color: 'info' },
+  ]);
+});
+
+test('without credentials, an unknown Pill, a cloud error: a message', async (t) => {
+  const none = await world(t, { config: {} });
+  assert.match((await content(none, {})).components[0].text, /API secret/);
+  const w = await world(t);
+  assert.match(
+    (await content(w, { device: 'ext:test-integration:rapt-pill:nope' })).components[0].text,
+    /no longer in the RAPT account/,
+  );
+  w.cloud.online = false;
+  await w.hub.refresh();
+  const c = await content(w, {});
+  assert.match(c.components[0].text, /RAPT cloud: the RAPT cloud does not answer/);
 });

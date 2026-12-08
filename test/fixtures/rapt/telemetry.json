@@ -1,0 +1,26 @@
+[
+  {
+    "id": "9e8d7c6b-5a49-4382-9170-6f5e4d3c2b01",
+    "rowKey": "2517190799999999999",
+    "createdOn": "2026-10-12T09:40:00+00:00",
+    "macAddress": "02:00:5e:10:00:a1",
+    "rssi": -66,
+    "temperature": 19.61,
+    "gravity": 1012.6,
+    "gravityVelocity": -1.9,
+    "battery": 87.5,
+    "version": "20240510_061234_8c1a2b3"
+  },
+  {
+    "id": "9e8d7c6b-5a49-4382-9170-6f5e4d3c2b02",
+    "rowKey": "2517190789999999999",
+    "createdOn": "2026-10-12T09:55:00+00:00",
+    "macAddress": "02:00:5e:10:00:a1",
+    "rssi": -67,
+    "temperature": 19.56,
+    "gravity": 1012.4,
+    "gravityVelocity": -1.8,
+    "battery": 87.4,
+    "version": "20240510_061234_8c1a2b3"
+  }
+]

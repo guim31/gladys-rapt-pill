@@ -1,41 +1,55 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene action (manifest `scene_actions`): `read_fermentation`.
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// The use case: a morning message "Pale ale: 1.012, 5.1 %, stable for 30 h"
+// built from the outputs, or a scene that turns the fermentation chamber
+// off once `stable_hours` passes 72. The values come from the last reading
+// of the hub (no request to the RAPT cloud), in the units of the
+// configuration. A Pill out of the account, or without a recent reading,
+// fails the action (red in Gladys): a scene never gets stale numbers.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { ACTION_TEXT, ActionFailure } from './texts.js';
 
-const logger = createLogger({ name: 'scenes' });
+const logger = createLogger({ name: 'rapt-scenes' });
 
-export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
-  },
-};
+export const SCENE_ACTION_KEY = 'read_fermentation';
+export const OUTPUT_KEYS = [
+  'gravity',
+  'original_gravity',
+  'abv',
+  'attenuation',
+  'temperature',
+  'battery',
+  'stable_hours',
+];
+
+/**
+ * @param {object} hub the RAPT hub
+ * @param {{ device?: string }} fields the resolved fields of the action
+ */
+export function readFermentation(hub, fields = {}) {
+  if (!hub.client) {
+    throw new ActionFailure(ACTION_TEXT.noCredentials);
+  }
+  const pill = fields.device ? hub.pillOf(fields.device) : null;
+  if (!pill) {
+    throw new ActionFailure(ACTION_TEXT.unknownPill);
+  }
+  const view = hub.view(pill);
+  if (!view.fresh || view.gravity === null) {
+    throw new ActionFailure(ACTION_TEXT.noReading);
+  }
+  logger.info(`Scene action: fermentation of ${hub.displayName(pill)} read`);
+  return {
+    gravity: view.gravity,
+    original_gravity: view.originalGravity,
+    abv: view.abv,
+    attenuation: view.attenuation,
+    temperature: view.temperature,
+    battery: view.battery,
+    // Whole hours, 0 while the gravity still moves.
+    stable_hours: view.stableHours === null ? 0 : Math.floor(view.stableHours),
+  };
+}

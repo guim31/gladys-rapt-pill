@@ -30,6 +30,24 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- **Secrets**: the e-mail of the RAPT account and an API secret created in the
+  RAPT app are fields of the Gladys configuration (the secret is a `secret`
+  field). The integration reads them from Gladys, keeps them in memory, sends
+  them only to the RAPT token endpoint (`https://id.rapt.io/connect/token`,
+  form body over HTTPS), and never writes them to `/data` nor to the logs.
+- **Stored in `/data`**: `rapt-state.json` (owner-only permissions): the
+  access token of the RAPT API and its expiry (it gives access to the RAPT
+  account for 60 minutes), a truncated SHA-256 fingerprint of the credentials
+  (to tell whose token it is), and per Pill id the gravity history of the last
+  four days, the original gravity learnt and the memory of the alerts already
+  sent. Nothing else.
+- **Network**: HTTPS requests to `id.rapt.io` and `api.rapt.io` only,
+  read-only (`GET` on the API). The integration opens no port, uses no local
+  network access and follows no redirect.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the RAPT cloud and devices (see [RAPT](https://rapt.io/)), and the other
+devices and services of your network.
