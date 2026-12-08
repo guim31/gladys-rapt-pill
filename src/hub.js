@@ -17,7 +17,7 @@
 
 import { createHash } from 'node:crypto';
 import { DEVICE_TRANSPORTS, createLogger } from '@gladysassistant/integration-sdk';
-import { evaluateAlerts, loadAlerts, stableHours } from './alerts.js';
+import { evaluateAlerts, loadAlerts, stableHours, undoAlert } from './alerts.js';
 import { ERROR_KINDS, RaptClient, RaptError } from './rapt/client.js';
 import { httpRequest } from './rapt/http.js';
 import {
@@ -151,6 +151,12 @@ export class RaptHub {
         (previous.gravityUnit !== config.gravityUnit ||
           previous.temperatureUnit !== config.temperatureUnit)
       ) {
+        if (previous.temperatureUnit !== config.temperatureUnit) {
+          // The range is read again in the new unit, from scratch.
+          for (const pill of this.pills.values()) {
+            pill.alerts.temperature = null;
+          }
+        }
         await this.publishAllStates();
         this.gladys.requestWidgetRefresh(WIDGET_KEY);
       }
@@ -253,6 +259,9 @@ export class RaptHub {
     const since = this.lastCycleAt === null ? Infinity : this.now() - this.lastCycleAt;
     if (since < this.periodMs() * 0.9) {
       return;
+    }
+    if (this.error?.kind === ERROR_KINDS.AUTH && since < this.timings.authRetryMs) {
+      return; // a refused secret is tried again by the timer only
     }
     await this.refresh();
   }
@@ -391,10 +400,15 @@ export class RaptHub {
       try {
         records = await client.getTelemetry(pill.id, end - this.timings.historyMs, end);
       } catch (err) {
-        if (err instanceof RaptError && err.kind !== ERROR_KINDS.PROTOCOL) {
+        if (!(err instanceof RaptError)) {
           throw err;
         }
-        // A telemetry the client does not understand: the history starts now.
+        if (err.kind !== ERROR_KINDS.PROTOCOL && err.kind !== ERROR_KINDS.AUTH) {
+          // Busy or unreachable: the readings still apply, the history waits.
+          logger.debug(`${pillName(pill)}: telemetry later (${err.message})`);
+          break;
+        }
+        // A telemetry refused or not understood: the history starts now.
         this.issues.fail(`telemetry:${pill.id}`, `${pillName(pill)}: telemetry unreadable`);
         records = [];
       }
@@ -641,6 +655,7 @@ export class RaptHub {
     }
     for (const pill of this.createdPills()) {
       const view = this.view(pill);
+      const previous = pill.alerts.temperature;
       const { changed, events } = evaluateAlerts(pill.alerts, view, this.config);
       const device = deviceIds(this.gladys, pill.id).device;
       for (const { key, data } of events) {
@@ -653,6 +668,8 @@ export class RaptHub {
           logger.info(`${this.displayName(pill)}: ${key} ${JSON.stringify(data)}`);
           this.issues.ok('scene-events');
         } catch (err) {
+          // Not sent: the memory forgets it, the next reading sends it again.
+          undoAlert(pill.alerts, key, data, previous);
           this.issues.fail('scene-events', `Scene event refused by Gladys: ${err.message}`);
         }
       }

@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateAlerts, loadAlerts, newAlerts } from '../src/alerts.js';
+import { evaluateAlerts, loadAlerts, newAlerts, undoAlert } from '../src/alerts.js';
 import { normalizeConfig } from '../src/config.js';
 
 const H = 3600_000;
@@ -90,7 +90,44 @@ test('a saved alert memory is read back, a damaged one ignored', () => {
       stableFired: [12],
       temperature: 'too_low',
       batteryLow: true,
+      primed: false,
     },
   );
   assert.deepEqual(loadAlerts('garbage'), newAlerts());
+});
+
+test('gravity stable: a plateau already reached when first seen is noted, not sent', () => {
+  const alerts = newAlerts();
+  assert.deepEqual(keys(evaluateAlerts(alerts, view({ stableSince: 0 }), config)), []);
+  assert.deepEqual(alerts.stableFired, [12, 24, 48, 72]);
+});
+
+test('gravity stable: a reading without gravity keeps the durations already sent', () => {
+  const alerts = newAlerts();
+  evaluateAlerts(alerts, view({ stableSince: 90 * H }), config);
+  evaluateAlerts(alerts, view({ stableSince: 86 * H }), config);
+  evaluateAlerts(alerts, view({ sg: null, stableSince: null }), config);
+  assert.deepEqual(alerts.stableFired, [12]);
+  assert.deepEqual(keys(evaluateAlerts(alerts, view({ stableSince: 86 * H }), config)), []);
+});
+
+test('an event Gladys refused is forgotten, to be sent again', () => {
+  const alerts = newAlerts();
+  alerts.primed = true;
+  const result = evaluateAlerts(
+    alerts,
+    view({ stableSince: 80 * H, temperature: 30, battery: 10 }),
+    config,
+  );
+  for (const { key, data } of result.events) {
+    undoAlert(alerts, key, data, null);
+  }
+  assert.deepEqual(alerts.stableFired, []);
+  assert.equal(alerts.temperature, null);
+  assert.equal(alerts.batteryLow, false);
+  assert.equal(
+    evaluateAlerts(alerts, view({ stableSince: 80 * H, temperature: 30, battery: 10 }), config)
+      .events.length,
+    3,
+  );
 });

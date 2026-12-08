@@ -8,6 +8,7 @@
 //
 // Knobs: `online` (false: network error), `rateLimitedUntil` (429 with
 // Retry-After), `serverError` (an HTTP status for the API calls),
+// `telemetryError` (an HTTP status for GetTelemetry only),
 // `revokeTokens()` (the next API call gets a 401), `tokenLifetime`.
 // -----------------------------------------------------------------------------
 
@@ -82,6 +83,7 @@ export class FakeRapt {
     this.online = true;
     this.rateLimitedUntil = 0;
     this.serverError = null;
+    this.telemetryError = null;
     /** @type {Map<string, number>} token → expiry */
     this.tokens = new Map();
     this.issued = 0;
@@ -155,6 +157,9 @@ export class FakeRapt {
       return json(200, this.hydrometers);
     }
     if (method === 'GET' && target.pathname === '/api/Hydrometers/GetTelemetry') {
+      if (this.telemetryError) {
+        return { status: this.telemetryError, headers: {}, body: '' };
+      }
       const id = target.searchParams.get('hydrometerId');
       const start = Date.parse(target.searchParams.get('startDate'));
       const end = Date.parse(target.searchParams.get('endDate'));

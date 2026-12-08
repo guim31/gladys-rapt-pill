@@ -25,7 +25,12 @@ const TEMPERATURE_HYSTERESIS = 0.5;
 const BATTERY_REARM = 10;
 const HOUR_MS = 60 * 60_000;
 
-export const newAlerts = () => ({ stableFired: [], temperature: null, batteryLow: false });
+export const newAlerts = () => ({
+  stableFired: [],
+  temperature: null,
+  batteryLow: false,
+  primed: false,
+});
 
 /** A saved alert memory, or a new one. */
 export function loadAlerts(saved) {
@@ -38,6 +43,7 @@ export function loadAlerts(saved) {
       alerts.temperature = saved.temperature;
     }
     alerts.batteryLow = saved.batteryLow === true;
+    alerts.primed = saved.primed === true;
   }
   return alerts;
 }
@@ -68,15 +74,25 @@ export function evaluateAlerts(alerts, view, config) {
   }
 
   const hours = stableHours(view);
-  // A broken plateau forgets the durations it no longer reaches.
-  alerts.stableFired = alerts.stableFired.filter((h) => hours !== null && h <= hours);
+  // A reading without gravity (Pill out of the liquid) breaks nothing; a
+  // broken plateau forgets the durations it no longer reaches.
+  if (view.sg !== null) {
+    alerts.stableFired = alerts.stableFired.filter((h) => hours !== null && h <= hours);
+  }
   if (hours !== null) {
     for (const threshold of STABLE_HOURS) {
       if (hours >= threshold && !alerts.stableFired.includes(threshold)) {
         alerts.stableFired.push(threshold);
-        events.push({ key: 'gravity_stable', data: { hours: String(threshold) } });
+        // The first look at a Pill (just added, old batch) only notes the
+        // plateau already reached: no "stable 72 h" for a batch bottled long ago.
+        if (alerts.primed) {
+          events.push({ key: 'gravity_stable', data: { hours: String(threshold) } });
+        }
       }
     }
+  }
+  if (view.sg !== null) {
+    alerts.primed = true;
   }
 
   if (view.temperature !== null) {
@@ -116,4 +132,15 @@ export function evaluateAlerts(alerts, view, config) {
   }
 
   return { changed: JSON.stringify(alerts) !== before, events };
+}
+
+/** Forgets an event Gladys did not take, so the next reading sends it again. */
+export function undoAlert(alerts, key, data, previousTemperature) {
+  if (key === 'gravity_stable') {
+    alerts.stableFired = alerts.stableFired.filter((h) => String(h) !== data.hours);
+  } else if (key === 'battery_low') {
+    alerts.batteryLow = false;
+  } else if (key === 'temperature_out_of_range') {
+    alerts.temperature = previousTemperature;
+  }
 }

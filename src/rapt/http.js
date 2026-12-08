@@ -1,11 +1,12 @@
 // -----------------------------------------------------------------------------
 // The one function that talks to the network: an HTTPS request on the global
 // fetch of Node 22+, with a timeout and a bounded body. The client takes it as
-// a parameter: the tests replace it with an in-memory Airthings cloud
-// (test/helpers/fakeAirthings.js).
+// a parameter: the tests replace it with an in-memory RAPT cloud
+// (test/helpers/fakeRapt.js).
 // -----------------------------------------------------------------------------
 
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+// Four days of telemetry at one record a minute fit well below it.
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 /**
  * @param {string} url absolute URL
@@ -29,7 +30,9 @@ export async function httpRequest(
   });
   const buffer = Buffer.from(await response.arrayBuffer());
   if (buffer.length > MAX_BODY_BYTES) {
-    throw new Error('Response too large');
+    const err = new Error('Response too large');
+    err.code = 'BODY_TOO_LARGE';
+    throw err;
   }
   return {
     status: response.status,

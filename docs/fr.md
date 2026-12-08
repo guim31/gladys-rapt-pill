@@ -53,7 +53,7 @@ Le widget **Fermentation** montre, pour une Pill, la densité, l'alcool estimé,
 
 Trois déclencheurs de scène, chacun une fois par événement :
 
-- **Densité stable (fin de fermentation)** : la densité d'un brassin en fermentation ne bouge plus (à ±0,001 près) depuis 12, 24, 48 ou 72 heures. La durée se choisit dans le déclencheur ; la densité, l'alcool et l'atténuation sont des variables de la scène. Une Pill posée dans l'eau ne le déclenche jamais : la densité doit avoir baissé d'au moins 0,005.
+- **Densité stable (fin de fermentation)** : la densité d'un brassin en fermentation ne bouge plus (à ±0,001 près) depuis 12, 24, 48 ou 72 heures. La durée se choisit dans le déclencheur ; la densité, l'alcool et l'atténuation sont des variables de la scène. Une Pill posée dans l'eau ne le déclenche jamais : la densité doit avoir baissé d'au moins 0,005. Un palier déjà atteint quand la Pill est ajoutée à Gladys n'est pas annoncé : seules les durées suivantes le sont.
 - **Température hors plage** : la température est sortie de la plage de la configuration, trop froid ou trop chaud (filtre sur le sens). Il ne se redéclenche qu'après un retour de 0,5° à l'intérieur de la plage.
 - **Batterie faible** : la batterie est descendue au seuil de la configuration ; il se redéclenche après une batterie remontée de 10 points au-dessus.
 

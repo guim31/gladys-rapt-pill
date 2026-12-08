@@ -144,6 +144,9 @@ export class RaptClient {
     try {
       response = await this.request(url, options);
     } catch (err) {
+      if (err?.code === 'BODY_TOO_LARGE') {
+        throw new RaptError(ERROR_KINDS.PROTOCOL, `${what}: answer too large`);
+      }
       const reason = err?.name === 'TimeoutError' ? 'timed out' : 'network error';
       throw new RaptError(ERROR_KINDS.UNREACHABLE, `${what}: ${reason}`);
     }
@@ -221,13 +224,14 @@ export class RaptClient {
   /** GET on the API, the token renewed once when refused. */
   async get(path, what) {
     for (let attempt = 0; ; attempt += 1) {
+      const reused = Boolean(this.token) && this.token.expiresAt - TOKEN_MARGIN_MS > this.now();
       await this.ensureToken();
       const response = await this.send(
         `${API_URL}${path}`,
         { headers: { authorization: `Bearer ${this.token.value}` } },
         what,
       );
-      if (response.status === 401 && attempt === 0) {
+      if (response.status === 401 && attempt === 0 && reused) {
         // Expired early or revoked (`WWW-Authenticate: Bearer error="invalid_token"`).
         this.token = null;
         this.onToken(null);

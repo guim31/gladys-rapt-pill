@@ -53,7 +53,7 @@ The **Fermentation** widget shows, for one Pill, the gravity, the estimated ABV,
 
 Three scene triggers, each fired once per event:
 
-- **Gravity stable (end of fermentation)**: the gravity of a fermenting batch has held still (within ±0.001) for 12, 24, 48 or 72 hours. Choose the duration in the trigger; the gravity, ABV and attenuation are scene variables. A Pill resting in water never fires it: the gravity must have dropped by 0.005 at least.
+- **Gravity stable (end of fermentation)**: the gravity of a fermenting batch has held still (within ±0.001) for 12, 24, 48 or 72 hours. Choose the duration in the trigger; the gravity, ABV and attenuation are scene variables. A Pill resting in water never fires it: the gravity must have dropped by 0.005 at least. A plateau already reached when the Pill is added to Gladys is not announced: only the next durations are.
 - **Temperature out of range**: the temperature left the range of the configuration, too cold or too hot (filter on the direction). It fires again only after coming back 0.5° inside the range.
 - **Battery low**: the battery fell to the threshold of the configuration; it fires again after a battery rose 10 points above it.
 

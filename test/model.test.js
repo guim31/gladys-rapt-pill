@@ -23,8 +23,7 @@ test('the gravity of the API is read in points, SG or Plato', () => {
   assert.equal(gravityToSg(1012.4), 1.0124);
   assert.equal(gravityToSg(1.05), 1.05);
   assert.equal(gravityToSg(12), 1.0484); // 12 °P
-  assert.equal(gravityToSg(0), 1);
-  for (const nonsense of [null, undefined, 'abc', -3, 300, 2000, NaN, 1300]) {
+  for (const nonsense of [0, null, undefined, 'abc', -3, 300, 2000, NaN, 1300]) {
     assert.equal(gravityToSg(nonsense), null, String(nonsense));
   }
 });
@@ -64,6 +63,15 @@ test('the hydrometers of the fixture: the deleted one left out, the session read
   assert.equal(cidre.reading.at, Date.UTC(2026, 9, 12, 9, 48, 30));
   assert.equal(parseHydrometer({ id: 'x', deviceType: 'BrewZilla' }), null);
   assert.equal(parseHydrometer(null), null);
+  // A Pill that never sent anything: zeros, not readings.
+  const blank = parseHydrometer({ ...fixture('hydrometers')[2], deleted: false, disabled: false });
+  assert.deepEqual(blank.reading, {
+    at: Date.UTC(2026, 0, 2, 8),
+    sg: null,
+    temperature: null,
+    battery: null,
+    rssi: null,
+  });
   // A finished session gives no original gravity.
   const ended = parseHydrometer({
     ...fixture('hydrometers')[1],

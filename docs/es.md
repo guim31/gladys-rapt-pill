@@ -53,7 +53,7 @@ El widget **Fermentación** muestra, para una Pill, la densidad, el alcohol esti
 
 Tres disparadores de escena, cada uno una vez por evento:
 
-- **Densidad estable (fin de fermentación)**: la densidad de un lote en fermentación no varía (±0,001) desde hace 12, 24, 48 o 72 horas. Elija la duración en el disparador; la densidad, el alcohol y la atenuación son variables de la escena. Una Pill en agua nunca lo activa: la densidad debe haber bajado al menos 0,005.
+- **Densidad estable (fin de fermentación)**: la densidad de un lote en fermentación no varía (±0,001) desde hace 12, 24, 48 o 72 horas. Elija la duración en el disparador; la densidad, el alcohol y la atenuación son variables de la escena. Una Pill en agua nunca lo activa: la densidad debe haber bajado al menos 0,005. Una meseta ya alcanzada cuando se añade la Pill a Gladys no se anuncia: solo las duraciones siguientes.
 - **Temperatura fuera de rango**: la temperatura ha salido del rango de la configuración, demasiado frío o demasiado caliente (filtro por el sentido). Solo se vuelve a activar tras volver 0,5° dentro del rango.
 - **Batería baja**: la batería ha bajado al umbral de la configuración; se vuelve a activar cuando una batería ha subido 10 puntos por encima.
 

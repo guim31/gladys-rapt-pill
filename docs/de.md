@@ -53,7 +53,7 @@ Das Widget **Gärung** zeigt für eine Pill die Dichte, den geschätzten Alkohol
 
 Drei Szenen-Auslöser, jeder einmal pro Ereignis:
 
-- **Dichte stabil (Gärende)**: Die Dichte eines gärenden Suds bleibt seit 12, 24, 48 oder 72 Stunden gleich (auf ±0,001). Wähle die Dauer im Auslöser; Dichte, Alkohol und Vergärungsgrad sind Szenen-Variablen. Eine Pill, die in Wasser liegt, löst ihn nie aus: Die Dichte muss um mindestens 0,005 gefallen sein.
+- **Dichte stabil (Gärende)**: Die Dichte eines gärenden Suds bleibt seit 12, 24, 48 oder 72 Stunden gleich (auf ±0,001). Wähle die Dauer im Auslöser; Dichte, Alkohol und Vergärungsgrad sind Szenen-Variablen. Eine Pill, die in Wasser liegt, löst ihn nie aus: Die Dichte muss um mindestens 0,005 gefallen sein. Ein Plateau, das beim Hinzufügen der Pill zu Gladys schon erreicht ist, wird nicht gemeldet: nur die folgenden Dauern.
 - **Temperatur außerhalb des Bereichs**: Die Temperatur hat den Bereich der Konfiguration verlassen, zu kalt oder zu warm (Filter auf die Richtung). Er löst erst wieder aus, nachdem die Temperatur 0,5° in den Bereich zurückgekehrt ist.
 - **Batterie schwach**: Die Batterie ist auf die Schwelle der Konfiguration gefallen; er löst wieder aus, nachdem eine Batterie 10 Punkte darüber gestiegen ist.
 

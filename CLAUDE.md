@@ -292,3 +292,10 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   une baisse de 0,005 (une Pill dans l'eau ne déclenche rien).
 - **Déclencheurs** : mémoire par Pill dans `/data` (pas de répétition au redémarrage), évalués
   seulement pour les Pills ajoutées à Gladys.
+- **Déclencheurs (relecture du 08/12)** : une Pill qui n'a jamais émis renvoie des zéros partout
+  (`gravity`, `temperature`, `battery`) : lus comme « pas de relevé », pas comme 0 °C ni 1,000 SG.
+  Le premier passage d'une Pill (`alerts.primed`) note les paliers de densité stable déjà atteints
+  sans les envoyer ; un relevé sans densité ne purge pas les paliers ; un événement refusé par Gladys
+  est retiré de la mémoire (`undoAlert`) pour être renvoyé. Changer l'unité de température réarme
+  l'alerte de plage. Un `GetTelemetry` refusé (401/403) ou illisible démarre l'historique à zéro ;
+  occupé (429, 5xx, réseau), il est redemandé plus tard sans bloquer les relevés.

@@ -58,7 +58,7 @@ export function gravityToSg(raw) {
     sg = value / 1000;
   } else if (value >= 0.5 && value < 2) {
     sg = value;
-  } else if (value >= 0 && value <= 50) {
+  } else if (value > 0 && value <= 50) {
     sg = platoToSg(value);
   }
   return sg !== null && sg >= SG_MIN && sg <= SG_MAX ? round(sg, 4) : null;
@@ -126,6 +126,9 @@ export function parseHydrometer(raw) {
     raw.activeProfileSession && typeof raw.activeProfileSession === 'object'
       ? raw.activeProfileSession
       : null;
+  // A Pill that never sent anything has zeros everywhere, not readings.
+  const blank =
+    finite(raw.gravity) === 0 && finite(raw.temperature) === 0 && finite(raw.battery) === 0;
   const sessionLive = session && session.deleted !== true && !parseDate(session.endDate);
   return {
     id: raw.id,
@@ -135,9 +138,9 @@ export function parseHydrometer(raw) {
     disabled: raw.disabled === true,
     reading: {
       at: parseDate(raw.lastActivityTime),
-      sg: gravityToSg(raw.gravity),
-      temperature: temperatureOf(raw.temperature),
-      battery: batteryOf(raw.battery),
+      sg: blank ? null : gravityToSg(raw.gravity),
+      temperature: blank ? null : temperatureOf(raw.temperature),
+      battery: blank ? null : batteryOf(raw.battery),
       rssi: rssiOf(raw.rssi),
     },
     session: sessionLive

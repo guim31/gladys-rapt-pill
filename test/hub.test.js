@@ -221,12 +221,8 @@ test('scene events: the end of the fermentation, a low battery, once each', asyn
     e.data.device,
     e.data.hours ?? e.data.battery,
   ]);
-  assert.deepEqual(events, [
-    ['gravity_stable', deviceId(w.gladys, PALE_ALE), '12'],
-    ['gravity_stable', deviceId(w.gladys, PALE_ALE), '24'],
-    ['battery_low', deviceId(w.gladys, CIDRE), 19],
-  ]);
-  assert.equal(w.fake.sceneEvents[0].data.abv, w.hub.view(w.hub.pills.get(PALE_ALE)).abv);
+  // The plateau already reached when the Pill is added (12, 24 h) is only noted.
+  assert.deepEqual(events, [['battery_low', deviceId(w.gladys, CIDRE), 19]]);
   // Hours later, the plateau goes on: 48 h.
   for (let i = 0; i < 48; i += 1) {
     clock.advance(15 * 60_000);
@@ -234,9 +230,10 @@ test('scene events: the end of the fermentation, a low battery, once each', asyn
     await w.hub.refresh();
   }
   assert.deepEqual(
-    w.fake.sceneEvents.slice(3).map((e) => [e.key, e.data.hours]),
+    w.fake.sceneEvents.slice(1).map((e) => [e.key, e.data.hours]),
     [['gravity_stable', '48']],
   );
+  assert.equal(w.fake.sceneEvents[1].data.abv, w.hub.view(w.hub.pills.get(PALE_ALE)).abv);
 });
 
 test('a temperature out of range fires its trigger with the direction', async (t) => {
@@ -273,4 +270,19 @@ test('the secret never reaches the saved file', async (t) => {
   const saved = await readFile(`${w.dataDir}/rapt-state.json`, 'utf8');
   assert.ok(!saved.includes(API_SECRET));
   assert.ok(!saved.includes('brewer@example.com'));
+});
+
+test('a telemetry refused or busy does not hold back the readings', async (t) => {
+  for (const status of [403, 503]) {
+    const clock = createClock();
+    const cloud = new FakeRapt({ now: clock.now });
+    cloud.telemetryError = status;
+    const w = await world(t, { clock, cloud });
+    await createAll(w, [PALE_ALE]);
+    assert.equal(w.fake.connectionStatus.connected, true, String(status));
+    assert.equal(w.hub.error, null, String(status));
+    assert.ok(w.fake.lastState(featureId(w.gladys, PALE_ALE, 'gravity_sg')) > 1, String(status));
+    // Refused: the history starts now; busy: it is asked again later.
+    assert.equal(w.hub.pills.get(PALE_ALE).seeded, status === 403, String(status));
+  }
 });
