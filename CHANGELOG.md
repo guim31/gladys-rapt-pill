@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Added
 
 - RAPT Pill hydrometers of a RAPT account in Gladys, read from the official
@@ -26,4 +28,5 @@ the notes of the version's GitHub Release.
   details of a Pill, or one line per Pill.
 - "Test the connection" button; texts in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-rapt-pill/commits/main
+[Unreleased]: https://github.com/guim31/gladys-rapt-pill/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-rapt-pill/releases/tag/v1.0.0
